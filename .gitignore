@@ -1,0 +1,36 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node / package manager artifacts (project is dependency-free, but just in case)
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build / cache directories
+dist/
+build/
+.cache/
+.tmp/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local notes / scratch
+scratch/
+TODO.local.md
+
+# Logs
+*.log
+npm-debug.log*

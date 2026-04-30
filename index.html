@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Mizuchi - Ops Console</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet Draw -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <path d="M4 22 Q10 8 16 18 T28 12" stroke="#5ee0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="28" cy="12" r="2.4" fill="#ff7a3a"/>
+      </svg>
+      <div class="brand-text">
+        <div class="brand-title">PROJECT MIZUCHI</div>
+        <div class="brand-sub">Aerial Wildfire Suppression Console</div>
+      </div>
+    </div>
+
+    <div class="status-cluster">
+      <div class="status-pill" id="connStatus">
+        <span class="dot dot-ok"></span>
+        <span>LINK NOMINAL</span>
+      </div>
+      <div class="status-pill">
+        <span class="label">SCENARIO CLK</span>
+        <span class="value" id="hudClock">T+00:00</span>
+      </div>
+      <div class="status-pill">
+        <span class="label">UTC</span>
+        <span class="value" id="hudUtc">--:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT TOOL PALETTE -->
+    <aside class="panel tools" aria-label="Tool palette">
+      <div class="panel-title">TOOL PALETTE</div>
+
+      <button class="tool-btn" data-tool="placeFire">
+        <span class="tool-ico" aria-hidden="true">FIRE</span>
+        <span class="tool-label">Place Fire</span>
+        <span class="tool-hint">Click map to drop ignition</span>
+      </button>
+
+      <button class="tool-btn" data-tool="drawLine">
+        <span class="tool-ico" aria-hidden="true">LINE</span>
+        <span class="tool-label">Draw Containment Line</span>
+        <span class="tool-hint">Click to add vertices, double-click to finish</span>
+      </button>
+
+      <button class="tool-btn" data-action="suggestLine">
+        <span class="tool-ico" aria-hidden="true">AUTO</span>
+        <span class="tool-label">Suggest Line</span>
+        <span class="tool-hint">Auto-place tangent to fire flank</span>
+      </button>
+
+      <button class="tool-btn" data-tool="placeBase">
+        <span class="tool-ico" aria-hidden="true">BASE</span>
+        <span class="tool-label">Set Drone Base</span>
+        <span class="tool-hint">Click map to drop helipad</span>
+      </button>
+
+      <button class="tool-btn" data-action="planPath">
+        <span class="tool-ico" aria-hidden="true">PLAN</span>
+        <span class="tool-label">Plan Drone Path</span>
+        <span class="tool-hint">Auto-route base to selected line</span>
+      </button>
+
+      <button class="tool-btn danger" data-action="clear">
+        <span class="tool-ico" aria-hidden="true">CLR</span>
+        <span class="tool-label">Clear Scenario</span>
+        <span class="tool-hint">Reset map state</span>
+      </button>
+
+      <div class="panel-title sub">LAYER</div>
+      <div class="layer-toggle">
+        <button class="seg-btn active" data-layer="street">STREET</button>
+        <button class="seg-btn" data-layer="sat">SATELLITE</button>
+      </div>
+
+      <div class="panel-title sub">WIND PARTICLES</div>
+      <label class="checkrow">
+        <input type="checkbox" id="windToggle" checked />
+        <span>Animate wind field</span>
+      </label>
+
+      <div class="panel-title sub">RISK ZONES</div>
+      <label class="checkrow">
+        <input type="checkbox" id="riskToggle" checked />
+        <span>Show pre-attack risk bands</span>
+      </label>
+      <div class="risk-legend">
+        <div class="risk-row"><span class="risk-chip critical"></span>CRITICAL<span class="risk-t">&lt;10 min</span></div>
+        <div class="risk-row"><span class="risk-chip high"></span>HIGH<span class="risk-t">10-25 min</span></div>
+        <div class="risk-row"><span class="risk-chip moderate"></span>MODERATE<span class="risk-t">25-55 min</span></div>
+        <div class="risk-row"><span class="risk-chip low"></span>LOW<span class="risk-t">55-90 min</span></div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-row"><span class="swatch fire"></span> Fire perimeter</div>
+        <div class="legend-row"><span class="swatch front"></span> Projected front</div>
+        <div class="legend-row"><span class="swatch line"></span> Containment line</div>
+        <div class="legend-row"><span class="swatch transit"></span> Drone transit</div>
+        <div class="legend-row"><span class="swatch drop"></span> Retardant drop</div>
+      </div>
+    </aside>
+
+    <!-- CENTER MAP -->
+    <section class="map-wrap">
+      <div id="map" role="application" aria-label="GIS map"></div>
+
+      <!-- floating cursor readout -->
+      <div class="cursor-readout" id="cursorReadout">
+        <span class="label">CURSOR</span>
+        <span id="cursorLatLng">--, --</span>
+      </div>
+
+      <!-- mode indicator -->
+      <div class="mode-banner" id="modeBanner" hidden></div>
+    </section>
+
+    <!-- RIGHT PANELS -->
+    <aside class="panel side-right" aria-label="Telemetry panels">
+      <!-- Weather -->
+      <div class="card">
+        <div class="card-head">
+          <span>WEATHER @ <span id="wxTarget">cursor</span></span>
+          <span class="card-tag">LIVE</span>
+        </div>
+        <div class="card-grid">
+          <div class="metric"><div class="m-label">WIND</div><div class="m-value" id="wxWind">-- mph</div><div class="m-sub" id="wxWindDir">---deg</div></div>
+          <div class="metric"><div class="m-label">HUMIDITY</div><div class="m-value" id="wxHum">-- %</div><div class="m-sub">RH</div></div>
+          <div class="metric"><div class="m-label">TEMP</div><div class="m-value" id="wxTemp">-- F</div><div class="m-sub" id="wxTempC">-- C</div></div>
+          <div class="metric"><div class="m-label">VIS</div><div class="m-value" id="wxVis">-- mi</div><div class="m-sub">visibility</div></div>
+        </div>
+        <div class="windrose">
+          <svg viewBox="-50 -50 100 100" width="80" height="80" aria-hidden="true">
+            <circle r="46" fill="none" stroke="#1f3850" stroke-width="1"/>
+            <circle r="30" fill="none" stroke="#1f3850" stroke-width="1"/>
+            <circle r="14" fill="none" stroke="#1f3850" stroke-width="1"/>
+            <line x1="0" y1="-46" x2="0" y2="46" stroke="#1f3850"/>
+            <line x1="-46" y1="0" x2="46" y2="0" stroke="#1f3850"/>
+            <text x="0" y="-48" text-anchor="middle" fill="#5b7a98" font-size="9">N</text>
+            <text x="0" y="54" text-anchor="middle" fill="#5b7a98" font-size="9">S</text>
+            <text x="-50" y="3" text-anchor="middle" fill="#5b7a98" font-size="9">W</text>
+            <text x="50" y="3" text-anchor="middle" fill="#5b7a98" font-size="9">E</text>
+            <g id="windArrow" transform="rotate(0)">
+              <line x1="0" y1="20" x2="0" y2="-32" stroke="#5ee0ff" stroke-width="3" stroke-linecap="round"/>
+              <polygon points="0,-40 -6,-28 6,-28" fill="#5ee0ff"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Fire Behavior -->
+      <div class="card">
+        <div class="card-head">
+          <span>FIRE BEHAVIOR</span>
+          <span class="card-tag" id="fireTag">NO IGNITION</span>
+        </div>
+        <div class="card-grid">
+          <div class="metric"><div class="m-label">ROS</div><div class="m-value" id="fbRos">-- ch/h</div><div class="m-sub">rate of spread</div></div>
+          <div class="metric"><div class="m-label">FLAME</div><div class="m-value" id="fbFlame">-- ft</div><div class="m-sub">flame length</div></div>
+          <div class="metric"><div class="m-label">HEAD</div><div class="m-value" id="fbHead">-- m</div><div class="m-sub">distance from origin</div></div>
+          <div class="metric"><div class="m-label">ETA LINE</div><div class="m-value" id="fbEta">--</div><div class="m-sub">to nearest line</div></div>
+        </div>
+      </div>
+
+      <!-- Drone -->
+      <div class="card">
+        <div class="card-head">
+          <span>DRONE TELEMETRY</span>
+          <span class="card-tag" id="droneTag">STANDBY</span>
+        </div>
+        <div class="card-grid">
+          <div class="metric"><div class="m-label">BATTERY</div><div class="m-value" id="dtBat">--%</div><div class="bar"><div class="bar-fill" id="dtBatBar"></div></div></div>
+          <div class="metric"><div class="m-label">RETARDANT</div><div class="m-value" id="dtRet">-- gal</div><div class="bar"><div class="bar-fill ret" id="dtRetBar"></div></div></div>
+          <div class="metric"><div class="m-label">SPEED</div><div class="m-value" id="dtSpd">-- kt</div><div class="m-sub">cruise</div></div>
+          <div class="metric"><div class="m-label">ALT</div><div class="m-value" id="dtAlt">-- ft</div><div class="m-sub">AGL</div></div>
+        </div>
+        <div class="path-stats" id="pathStats">No path planned</div>
+      </div>
+
+      <!-- GO / NO-GO -->
+      <div class="card gonogo">
+        <div class="card-head">
+          <span>GO / NO-GO</span>
+          <span class="card-tag" id="ggCount">0/0</span>
+        </div>
+        <div class="checklist" id="ggList"></div>
+        <button class="big-pill nogo" id="goBtn" disabled>NO-GO</button>
+        <div class="big-pill-sub" id="goSub">Awaiting scenario data</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- BOTTOM TIMELINE / LOG -->
+  <footer class="bottom-dock">
+    <div class="timeline">
+      <div class="tl-controls">
+        <button id="tlPlay" class="seg-btn">PLAY</button>
+        <button id="tlReset" class="seg-btn">RESET</button>
+        <span class="tl-clock" id="tlClock">T+00:00</span>
+      </div>
+      <input type="range" id="tlScrub" min="0" max="60" step="1" value="0" />
+      <div class="tl-marks">
+        <span>T+0</span><span>+15</span><span>+30</span><span>+45</span><span>+60 min</span>
+      </div>
+    </div>
+    <div class="event-log" id="eventLog">
+      <div class="log-head">MISSION EVENT LOG</div>
+      <ul id="logList"></ul>
+    </div>
+  </footer>
+
+  <!-- Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Draw -->
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
