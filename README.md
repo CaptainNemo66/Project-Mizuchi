@@ -14,6 +14,10 @@ firefighting drone retardant runs on an active wildfire.
 
 > _Mizuchi_ - a Japanese water dragon. Fitting for fire suppression ops.
 
+<br>
+
+<img src="docs/screenshot-overview.png" alt="Project Mizuchi ops console - overview" width="900">
+
 </div>
 
 ---
@@ -29,7 +33,7 @@ firefighting drone retardant runs on an active wildfire.
 ## Table of contents
 
 - [Features](#features)
-- [Screenshot](#screenshot)
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [How to use](#how-to-use)
 - [Architecture](#architecture)
@@ -72,15 +76,30 @@ firefighting drone retardant runs on an active wildfire.
 - **Dark "ops console" theme** with a coherent design language.
 - **Zero build step.** No bundler, no npm, no transpiler. Just open the file.
 
-## Screenshot
+## Screenshots
 
-> Drop your screenshots / GIFs in `docs/` and reference them here.
-
-```
-docs/screenshot-overview.png      # full dashboard
-docs/screenshot-risk-zones.png    # risk zones around a fire
-docs/screenshot-drone-run.png     # active drone simulation
-```
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshot-overview.png">
+        <img src="docs/screenshot-overview.png" alt="Full dashboard with map, weather panels, GO/NO-GO" width="100%">
+      </a>
+      <br><sub><b>Full dashboard</b><br>tool palette, GIS map with wind particles, telemetry panels, GO/NO-GO</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshot-risk-zones.png">
+        <img src="docs/screenshot-risk-zones.png" alt="Risk zones around an ignition point" width="100%">
+      </a>
+      <br><sub><b>Pre-attack risk zones</b><br>CRITICAL / HIGH / MODERATE / LOW bands biased by wind</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshot-drone-run.png">
+        <img src="docs/screenshot-drone-run.png" alt="Drone simulation along a planned retardant run" width="100%">
+      </a>
+      <br><sub><b>Drone retardant run</b><br>cyan transit, red drop segments, live battery and retardant drain</sub>
+    </td>
+  </tr>
+</table>
 
 ## Quick start
 
